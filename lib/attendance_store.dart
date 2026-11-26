@@ -34,6 +34,17 @@ class PresensiRecord {
       };
 
   factory PresensiRecord.fromJson(Map<String, dynamic> json) {
+    final rawStatus = json['statusSiswa'];
+
+    final status = rawStatus is Map
+        ? rawStatus.map<String, String>(
+            (key, value) => MapEntry(
+              key.toString(),
+              value.toString(),
+            ),
+          )
+        : <String, String>{};
+
     return PresensiRecord(
       mapel: json['mapel'] as String? ?? '',
       kelas: json['kelas'] as String? ?? '',
@@ -42,15 +53,7 @@ class PresensiRecord {
           ) ??
           DateTime.now(),
       namaGuru: json['namaGuru'] as String? ?? '',
-      statusSiswa: Map<String, String>.from(
-        (json['statusSiswa'] as Map?)?.map(
-              (key, value) => MapEntry(
-                key.toString(),
-                value.toString(),
-              ),
-            ) ??
-            <String, String>{},
-      ),
+      statusSiswa: status,
     );
   }
 }
@@ -61,6 +64,7 @@ class AttendanceStore {
   static const String _storageKey = 'presensiku_attendance_v1';
 
   static final List<PresensiRecord> records = [];
+
   static bool _sudahDimuat = false;
 
   static Future<void> muat() async {
@@ -69,9 +73,10 @@ class AttendanceStore {
     final prefs = await SharedPreferences.getInstance();
     final isi = prefs.getString(_storageKey);
 
-    if (isi != null) {
+    if (isi != null && isi.isNotEmpty) {
       try {
         final decoded = jsonDecode(isi) as List<dynamic>;
+
         records
           ..clear()
           ..addAll(
@@ -81,8 +86,12 @@ class AttendanceStore {
               ),
             ),
           );
-      } catch (_) {
-        // Data yang gagal dibaca tidak digunakan.
+
+        records.sort(
+          (a, b) => b.tanggal.compareTo(a.tanggal),
+        );
+      } catch (e) {
+        // Abaikan data yang formatnya tidak bisa dibaca.
       }
     }
 
@@ -105,12 +114,17 @@ class AttendanceStore {
       records.insert(0, record);
     }
 
-    records.sort((a, b) => b.tanggal.compareTo(a.tanggal));
+    records.sort(
+      (a, b) => b.tanggal.compareTo(a.tanggal),
+    );
 
     final prefs = await SharedPreferences.getInstance();
+
     await prefs.setString(
       _storageKey,
-      jsonEncode(records.map((item) => item.toJson()).toList()),
+      jsonEncode(
+        records.map((record) => record.toJson()).toList(),
+      ),
     );
   }
 }
