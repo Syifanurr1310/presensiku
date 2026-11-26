@@ -1,9 +1,14 @@
 
 import 'package:flutter/material.dart';
+import 'attendance_store.dart';
 import 'screen/login_screen.dart';
 import 'screen/dashboard_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await AttendanceStore.muat();
+
   runApp(const PresensiKuApp());
 }
 
